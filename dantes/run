@@ -1,21 +1,29 @@
 #!/bin/sh
 set -e
-[ -z "$password" ] && {
-    echo "You must set up password in 'password' environment variable"
-    exit 1
-}
-[ -z "$username" ] && {
-    echo "You don't enter a username, so it will set up as 'proxyuser' by default"
-    username="proxyuser"
-}
-useradd --shell /usr/sbin/nologin $username
-echo "$username:$password" | chpasswd
+
+if [ -z "$password" ] && [ -z "$username" ]; then
+    echo "Running without authentication"
+    socksmethod="none"
+else
+    [ -z "$password" ] && {
+        echo "You must set a password in the 'password' environment variable"
+        exit 1
+    }
+    [ -z "$username" ] && {
+        echo "No username provided, defaulting to 'proxyuser'"
+        username="proxyuser"
+    }
+    useradd --shell /usr/sbin/nologin "$username"
+    echo "$username:$password" | chpasswd
+    socksmethod="username"
+fi
 
 cat > /etc/danted.conf <<EOF
 internal: eth0 port = 1080
 external: eth0
 
-socksmethod: username
+socksmethod: $socksmethod
+clientmethod: none
 user.privileged: root
 user.unprivileged: nobody
 
@@ -30,4 +38,4 @@ log: error
 }
 EOF
 
-danted
+exec danted
