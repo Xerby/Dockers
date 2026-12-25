@@ -1,4 +1,4 @@
-FROM debian:buster
+FROM debian:bookworm-slim
 
 
 RUN set -xe \
